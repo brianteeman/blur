@@ -59,13 +59,13 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
         $wa->registerAndUseStyle(
             'plg_system_blur.blur',
-            'plg_system_blur/css/blur.css',
+            'plg_system_blur/blur.css',
             ['version' => is_file($stylePath) ? (string) filemtime($stylePath) : '0.1.0']
         );
 
         $wa->registerAndUseScript(
             'plg_system_blur.blur',
-            'plg_system_blur/js/blur.js',
+            'plg_system_blur/blur.js',
             ['version' => is_file($scriptPath) ? (string) filemtime($scriptPath) : '0.1.0'],
             ['defer' => true]
         );
