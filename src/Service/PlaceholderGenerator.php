@@ -227,17 +227,12 @@ final class PlaceholderGenerator
                         );
 
                         $created = @imagewebp($placeholder, $temporaryFile, self::WEBP_QUALITY);
-
-                        imagedestroy($placeholder);
-                        imagedestroy($original);
-
                         if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
                             return $this->publishTemporaryFile($temporaryFile, $destination);
                         }
 
                         @unlink($temporaryFile);
                     } else {
-                        imagedestroy($original);
                     }
                 }
             } catch (\Throwable) {
