@@ -1,0 +1,22 @@
+/**
+ * Progressive image loading for the Joomla System - Blur plugin.
+ *
+ * @copyright Copyright (C) Brian Teeman
+ * @license   GNU General Public License version 2 or later
+ */
+
+img.blur-image {
+    filter: blur(12px);
+    transition: filter 450ms ease-out;
+}
+
+img.blur-image.blur-image-loaded,
+img.blur-image.blur-image-error {
+    filter: blur(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    img.blur-image {
+        transition: none;
+    }
+}

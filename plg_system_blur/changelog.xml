@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+    <changelog>
+        <element>plg_system_blur</element>
+        <type>plugin</type>
+        <version>0.1.0</version>
+        <releasedate>2026-12-07</releasedate>
+        <infourl>https://github.com/brianteeman/blur</infourl>
+        <description>Initial development release.</description>
+        <children>
+            <child>
+                <name>Initial release</name>
+                <description>Progressive loading of supported local Joomla images using cached blurred WebP placeholders.</description>
+            </child>
+        </children>
+    </changelog>
+</changelogs>

@@ -21,7 +21,7 @@ jobs:
 
       - name: Lint PHP files
         run: |
-          find . -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          find plg_system_blur -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
 
       - name: Check JavaScript syntax
-        run: node --check js/blur.js
+        run: node --check plg_system_blur/media/js/blur.js

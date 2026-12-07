@@ -2,42 +2,20 @@
 
 A Joomla 6 system plugin that progressively loads local images using tiny, blurred WebP placeholders.
 
-The aim is to make image-heavy pages feel faster: visitors can see a lightweight preview while the full image is downloaded.
+Blur gives visitors an immediate preview while the full-size image downloads. The original image is then revealed with a smooth transition. It works automatically with ordinary Joomla-rendered image elements; no content changes or per-image configuration are required.
 
-## Goals
+## Features
 
-- Install and enable the plugin; no per-image configuration.
-- Process existing local Joomla images automatically when their pages are visited.
-- Generate and cache placeholders on demand.
-- Never modify original images.
-- Allow individual images to opt out with the `no-blur` or `blur-skip` class.
-- Work with ordinary Joomla content, including articles, modules and template output.
-- Use WebP for placeholders only. Original images are not converted.
-- No external services or paid dependencies.
-
-## Repository layout
-
-```text
-blur/
-├── blur.xml
-├── services/
-│   └── provider.php
-├── src/
-│   ├── Extension/
-│   │   └── Blur.php
-│   └── Service/
-│       └── PlaceholderGenerator.php
-├── language/
-│   └── en-GB/
-│       ├── plg_system_blur.ini
-│       └── plg_system_blur.sys.ini
-├── js/
-│   └── blur.js
-├── css/
-│   └── blur.css
-├── README.md
-└── LICENSE
-```
+- Generates tiny (maximum 32px) WebP placeholders on demand.
+- Replaces supported local image sources while the full image loads.
+- Fades from the blurred placeholder to the original image.
+- Preserves the original image dimensions and aspect ratio to avoid layout shifts.
+- Respects native lazy-loading and uses IntersectionObserver for images marked `loading="lazy"`.
+- Caches generated placeholders in `images/blur-cache/`.
+- Never modifies or converts original images.
+- Allows individual images to opt out using the `no-blur` or `blur-skip` CSS class.
+- Uses reduced-motion preferences to disable the transition when requested.
+- Requires no external service.
 
 ## Requirements
 
@@ -45,33 +23,61 @@ blur/
 - PHP 8.3 or later
 - GD with WebP support, or Imagick with WebP support
 
-If image processing is unavailable or an image cannot be processed, the plugin leaves that image unchanged.
+If the server cannot process an image, the plugin leaves it unchanged. Placeholder generation is limited to source images no larger than 20 MB and 40 million pixels.
 
-## Current implementation status
+## Installation
 
-The first development increment establishes the installable plugin and the initial blur-up pipeline.
+1. Download `plg_system_blur.zip` from the [GitHub Releases](https://github.com/brianteeman/blur/releases) page.
+2. In Joomla, go to **System → Install → Extensions** and install the ZIP.
+3. Go to **System → Plugins**, find **System - Blur**, and enable it.
 
-Currently processed:
-- Local JPEG, PNG, GIF and WebP images referenced by ordinary `img[src]` elements.
-- Images in Joomla articles, modules and other rendered HTML, provided they use a local image URL.
+The plugin has no required configuration.
 
-Currently skipped:
+## Opting out individual images
+
+Add either `no-blur` or `blur-skip` to an image's class attribute:
+
+```html
+<img src="/images/example.jpg" alt="Example" class="no-blur">
+```
+
+Existing classes are retained. The opt-out applies to that image only.
+
+## What is processed
+
+Blur currently processes ordinary `<img src="…">` elements in frontend HTML, including images rendered in articles, modules and template output, when the source is a supported local image.
+
+Supported source formats are JPEG, PNG, GIF and WebP. Placeholders are WebP regardless of the original format.
+
+The following are deliberately left untouched in this version:
+
+- Images inside a `<picture>` element.
 - Images using `srcset` or `data-srcset`.
-- Images inside `picture` elements.
-- Remote images, SVGs, AVIF and data URLs.
-- Images explicitly marked with the `no-blur` or `blur-skip` class.
-- CSS background images and images inserted dynamically after the page has loaded.
+- Remote images and data/blob URLs.
+- SVG and AVIF images.
+- CSS background images.
+- Images inserted dynamically after the page has rendered.
 
-Responsive images need dedicated handling so the plugin does not interfere with the browser's image selection. Support for responsive and dynamically inserted images can be added in a later development increment.
+Responsive image support needs to account for the browser's source selection and is not approximated by changing only the `src` attribute. J2Commerce-specific image handling is also not included in this release; it is planned for a subsequent version.
 
 ## Placeholder cache
 
-Generated placeholders are stored in `images/blur-cache/`. The cache key includes the canonical source path, modification time, file size and placeholder settings. When the source image changes, a new cache entry is generated.
+Generated files are stored in `images/blur-cache/`. The cache key is based on the resolved source file, its modification time and size, and the placeholder generation settings. When the original file changes, a new cache entry is generated.
 
-Original images are never overwritten. The plugin generates a 32px WebP preview using GD or Imagick and caches it for subsequent page views.
+The cache is shared by page views and prevents the server from regenerating the same placeholder on every request. Original images are never overwritten.
+
+## How it works
+
+The system plugin examines the final frontend HTML response and updates eligible image tags. The placeholder generator resolves local image paths within the Joomla installation, validates the image type and size, and creates a small WebP preview using GD or Imagick.
+
+The plugin adds the original source as a data attribute. The frontend script loads the full image and swaps it in when the download completes. CSS provides the blur-to-sharp transition. The original image remains available through a `noscript` fallback when JavaScript is disabled.
 
 ## Development
 
-The plugin subscribes to Joomla's `onAfterRender` event and only processes frontend HTML responses. The image-processing service is kept separate from the plugin event class.
+The installable extension lives in `plg_system_blur/`. The repository also contains the update manifest, documentation, and GitHub Actions workflows.
 
-A GitHub Actions workflow checks PHP and JavaScript syntax on every push and pull request. A Joomla installation test suite has not yet been added.
+The current workflow checks PHP and JavaScript syntax. Automated Joomla browser/integration tests have not yet been added.
+
+## License
+
+GNU General Public License version 2 or later. See [LICENSE](LICENSE).

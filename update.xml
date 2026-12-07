@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<updates>
+    <update>
+        <name>Blur</name>
+        <description>Progressive image loading with blurred WebP placeholders.</description>
+        <element>blur</element>
+        <type>plugin</type>
+        <folder>system</folder>
+        <version>0.1.0</version>
+        <client>site</client>
+        <downloads>
+            <downloadurl type="upgrade" format="zip">https://github.com/brianteeman/blur/releases/latest/download/plg_system_blur.zip</downloadurl>
+        </downloads>
+        <changelogurl>https://raw.githubusercontent.com/brianteeman/blur/main/plg_system_blur/changelog.xml</changelogurl>
+        <tags>Alpha</tags>
+        <maintainer>Brian Teeman</maintainer>
+        <maintainerurl>https://brian.teeman.net</maintainerurl>
+        <targetplatform name="joomla" version="6.[0-9]+"/>
+        <php_minimum>8.3</php_minimum>
+    </update>
+</updates>
