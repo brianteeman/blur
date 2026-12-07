@@ -70,8 +70,6 @@ final class Blur extends CMSPlugin implements SubscriberInterface
             ['defer' => true]
         );
 
-        // The original image is provided in a noscript element for visitors without JavaScript.
-        $wa->addInlineStyle('img.blur-image{display:none!important}');
     }
 
     /**
@@ -102,10 +100,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         $originalBody = $body;
         $scanPosition = 0;
         $insidePicture = false;
+        $noscriptStyleAdded = false;
 
         $body = preg_replace_callback(
             '/<img\b[^>]*>/i',
-            function (array $matches) use (&$processed, $originalBody, $generator, &$scanPosition, &$insidePicture): string {
+            function (array $matches) use (&$processed, $originalBody, $generator, &$scanPosition, &$insidePicture, &$noscriptStyleAdded): string {
                 $tag = $matches[0][0];
                 $offset = $matches[0][1];
 
@@ -185,8 +184,15 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
                 $processed++;
 
-                // The original image remains available when JavaScript is disabled.
-                return $tag . '<noscript>' . $originalTag . '</noscript>';
+                // Hide the placeholder only when JavaScript is disabled, then show the original image.
+                $noscriptFallback = '';
+
+                if (!$noscriptStyleAdded) {
+                    $noscriptFallback = '<style>img.blur-image{display:none!important}</style>';
+                    $noscriptStyleAdded = true;
+                }
+
+                return $tag . '<noscript>' . $noscriptFallback . $originalTag . '</noscript>';
             },
             $originalBody,
             -1,
