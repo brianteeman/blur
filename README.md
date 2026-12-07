@@ -6,15 +6,14 @@ The aim is to make image-heavy pages feel faster: visitors can see a lightweight
 
 ## Goals
 
-- Install and enable the plugin; no per-product or per-image configuration.
-- Process existing local images automatically when their pages are visited.
+- Install and enable the plugin; no per-image configuration.
+- Process existing local Joomla images automatically when their pages are visited.
 - Generate and cache placeholders on demand.
 - Never modify original images.
-- Exclude common logos, icons, avatars and images explicitly marked `no-blur` or `blur-skip`.
-- Work independently of the ecommerce extension, with J2Commerce v6 as the primary integration target.
-- Support Joomla articles, modules, product listings, product pages and galleries.
+- Allow individual images to opt out with the `no-blur` or `blur-skip` class.
+- Work with ordinary Joomla content, including articles, modules and template output.
 - Use WebP for placeholders only. Original images are not converted.
-- No AVIF conversion, external services or paid dependencies.
+- No external services or paid dependencies.
 
 ## Repository layout
 
@@ -54,25 +53,25 @@ The first development increment establishes the installable plugin and the initi
 
 Currently processed:
 - Local JPEG, PNG, GIF and WebP images referenced by ordinary `img[src]` elements.
-- J2Commerce images reuse an existing, sufficiently small `tiny/*.webp` derivative when one is available.
-- Otherwise, a 32px WebP placeholder is generated using GD or Imagick.
+- Images in Joomla articles, modules and other rendered HTML, provided they use a local image URL.
 
 Currently skipped:
 - Images using `srcset` or `data-srcset`.
+- Images inside `picture` elements.
 - Remote images, SVGs, AVIF and data URLs.
-- Dynamically inserted non-J2Commerce images without an existing tiny derivative.
-- CSS background images.
+- Images explicitly marked with the `no-blur` or `blur-skip` class.
+- CSS background images and images inserted dynamically after the page has loaded.
 
-These exclusions are intentional: responsive images need dedicated handling so the plugin does not interfere with the browser's image selection. J2Commerce product galleries are watched for variant image changes; when the matching tiny WebP derivative exists, it is used while the new full-size image loads.
+Responsive images need dedicated handling so the plugin does not interfere with the browser's image selection. Support for responsive and dynamically inserted images can be added in a later development increment.
 
 ## Placeholder cache
 
-Generated placeholders are stored in `images/blur-cache/`. The cache key includes the canonical source path, modification time, file size and placeholder settings. When the source image changes, a new cache entry is generated. Existing J2Commerce tiny derivatives are reused only when they are WebP files, no larger than 200px on either side, and at least as new as the source image.
+Generated placeholders are stored in `images/blur-cache/`. The cache key includes the canonical source path, modification time, file size and placeholder settings. When the source image changes, a new cache entry is generated.
 
-Original images are never overwritten.
+Original images are never overwritten. The plugin generates a 32px WebP preview using GD or Imagick and caches it for subsequent page views.
 
 ## Development
 
 The plugin subscribes to Joomla's `onAfterRender` event and only processes frontend HTML responses. The image-processing service is kept separate from the plugin event class.
 
-A GitHub Actions workflow checks PHP and JavaScript syntax on every push and pull request. A Joomla installation and J2Commerce integration test suite has not yet been added.
+A GitHub Actions workflow checks PHP and JavaScript syntax on every push and pull request. A Joomla installation test suite has not yet been added.
