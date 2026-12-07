@@ -14,6 +14,17 @@
         'img.j2commerce-item-additionalimage'
     ].join(',');
 
+    const generations = new WeakMap();
+
+    const nextGeneration = (image) => {
+        const generation = (generations.get(image) || 0) + 1;
+        generations.set(image, generation);
+
+        return generation;
+    };
+
+    const isCurrentGeneration = (image, generation) => generations.get(image) === generation;
+
     /**
      * Find the conventional J2Commerce tiny WebP derivative for an image URL.
      */
@@ -63,12 +74,16 @@
     /**
      * Load the full-size image and reveal it when the download completes.
      */
-    const loadFullImage = (image, source) => {
+    const loadFullImage = (image, source, generation) => {
         const fullImage = new Image();
 
         fullImage.decoding = 'async';
 
         fullImage.onload = () => {
+            if (!isCurrentGeneration(image, generation)) {
+                return;
+            }
+
             image.dataset.blurCurrentSrc = source;
             image.src = source;
             image.classList.add('blur-image-loaded');
@@ -80,6 +95,10 @@
         };
 
         fullImage.onerror = () => {
+            if (!isCurrentGeneration(image, generation)) {
+                return;
+            }
+
             image.dataset.blurCurrentSrc = source;
             image.src = source;
             image.classList.add('blur-image-error');
@@ -98,15 +117,17 @@
     const loadInitialImage = (image) => {
         const originalSource = image.dataset.blurSrc;
 
-        if (!originalSource || image.dataset.blurLoading === '1') {
+        if (!originalSource) {
             return;
         }
+
+        const generation = nextGeneration(image);
 
         image.dataset.blurLoading = '1';
         image.dataset.blurCurrentSrc = originalSource;
         image.dataset.blurPlaceholderSrc = image.getAttribute('src');
 
-        loadFullImage(image, originalSource);
+        loadFullImage(image, originalSource, generation);
     };
 
     /**
@@ -116,11 +137,7 @@
      * exists, use it as the temporary preview while the new variant image loads.
      */
     const loadDynamicImage = (image) => {
-        if (
-            image.dataset.blurLoading === '1'
-            || image.hasAttribute('srcset')
-            || image.closest('picture')
-        ) {
+        if (image.hasAttribute('srcset') || image.closest('picture')) {
             return;
         }
 
@@ -141,14 +158,17 @@
             return;
         }
 
+        const generation = nextGeneration(image);
+
         image.dataset.blurLoading = '1';
 
         const tinyImage = new Image();
 
         tinyImage.onload = () => {
-            // The variant may have changed again while the tiny image was loading.
-            if (image.getAttribute('src') !== source) {
-                delete image.dataset.blurLoading;
+            if (
+                !isCurrentGeneration(image, generation)
+                || image.getAttribute('src') !== source
+            ) {
                 return;
             }
 
@@ -158,10 +178,14 @@
             image.dataset.blurPlaceholderSrc = tinySource;
             image.src = tinySource;
 
-            loadFullImage(image, source);
+            loadFullImage(image, source, generation);
         };
 
         tinyImage.onerror = () => {
+            if (!isCurrentGeneration(image, generation)) {
+                return;
+            }
+
             image.dataset.blurCurrentSrc = source;
             delete image.dataset.blurLoading;
         };
