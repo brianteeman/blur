@@ -59,10 +59,10 @@ Currently processed:
 Currently skipped:
 - Images using `srcset` or `data-srcset`.
 - Remote images, SVGs, AVIF and data URLs.
-- Images inserted into the page after the initial HTML response.
+- Dynamically inserted non-J2Commerce images without an existing tiny derivative.
 - CSS background images.
 
-These exclusions are intentional for the first increment: responsive images and dynamically updated product galleries need dedicated handling so the plugin does not interfere with the browser's image selection or J2Commerce variant behaviour.
+These exclusions are intentional: responsive images need dedicated handling so the plugin does not interfere with the browser's image selection. J2Commerce product galleries are watched for variant image changes; when the matching tiny WebP derivative exists, it is used while the new full-size image loads.
 
 ## Placeholder cache
 
