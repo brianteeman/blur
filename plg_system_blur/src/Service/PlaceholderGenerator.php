@@ -50,17 +50,14 @@ final class PlaceholderGenerator
      */
     public function generate(string $imageUrl): ?array
     {
-        $source = $this->resolveLocalImage($imageUrl);
+        $resolved = $this->resolveLocalImage($imageUrl);
 
-        if ($source === null) {
+        if ($resolved === null) {
             return null;
         }
 
-        $info = @getimagesize($source);
-
-        if ($info === false) {
-            return null;
-        }
+        $source = $resolved['path'];
+        $info = $resolved['info'];
 
         $orientation = $this->getOrientation($source, $info['mime'] ?? '');
         $width = (int) $info[0];
@@ -92,7 +89,10 @@ final class PlaceholderGenerator
     /**
      * Resolve a URL to a file inside the Joomla root.
      */
-    private function resolveLocalImage(string $imageUrl): ?string
+    /**
+     * @return array{path:string,info:array}|null
+     */
+    private function resolveLocalImage(string $imageUrl): ?array
     {
         $imageUrl = trim($imageUrl);
 
@@ -161,7 +161,7 @@ final class PlaceholderGenerator
             return null;
         }
 
-        return $file;
+        return ['path' => $file, 'info' => $imageInfo];
     }
 
     /**
