@@ -177,17 +177,21 @@ final class Blur extends CMSPlugin implements SubscriberInterface
     private function injectAssets(string $body): string
     {
         $pluginUrl = rtrim(Uri::root(true), '/') . '/plugins/system/blur';
-        $version = '0.1.0';
+        $stylePath = JPATH_ROOT . '/plugins/system/blur/css/blur.css';
+        $scriptPath = JPATH_ROOT . '/plugins/system/blur/js/blur.js';
+        $styleVersion = is_file($stylePath) ? (string) filemtime($stylePath) : '0.1.0';
+        $scriptVersion = is_file($scriptPath) ? (string) filemtime($scriptPath) : '0.1.0';
 
         $assets = sprintf(
             '<link rel="stylesheet" href="%1$s/css/blur.css?v=%3$s">'
             . "\n"
-            . '<script src="%2$s/js/blur.js?v=%3$s" defer></script>'
+            . '<script src="%2$s/js/blur.js?v=%4$s" defer></script>'
             . "\n"
             . '<noscript><style>img.blur-image{display:none!important}</style></noscript>',
             htmlspecialchars($pluginUrl, ENT_QUOTES, 'UTF-8'),
             htmlspecialchars($pluginUrl, ENT_QUOTES, 'UTF-8'),
-            $version
+            $styleVersion,
+            $scriptVersion
         );
 
         if (stripos($body, '</head>') !== false) {
