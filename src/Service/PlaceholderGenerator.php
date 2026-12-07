@@ -260,7 +260,7 @@ final class PlaceholderGenerator
         if (!is_file($rules)) {
             @file_put_contents(
                 $rules,
-                "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar)$\">\n    Require all denied\n</FilesMatch>\n"
+                "<FilesMatch \"\\.(php|phtml|phar)$\">\n    Require all denied\n</FilesMatch>\n"
             );
         }
     }

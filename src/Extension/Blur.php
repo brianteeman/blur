@@ -25,13 +25,6 @@ use Teeman\Plugin\System\Blur\Service\PlaceholderGenerator;
 final class Blur extends CMSPlugin implements SubscriberInterface
 {
     /**
-     * Whether the plugin should load its language files automatically.
-     *
-     * @var    boolean
-     */
-    protected $autoloadLanguage = true;
-
-    /**
      * Returns the events this plugin subscribes to.
      */
     public static function getSubscribedEvents(): array
