@@ -187,7 +187,11 @@ final class PlaceholderGenerator
      */
     private function createPlaceholder(string $source, string $destination): bool
     {
-        $temporaryFile = $destination . '.tmp';
+        $temporaryFile = @tempnam(dirname($destination), 'blur-');
+
+        if ($temporaryFile === false) {
+            return false;
+        }
 
         if (function_exists('imagecreatefromstring') && function_exists('imagewebp')) {
             try {
@@ -228,7 +232,7 @@ final class PlaceholderGenerator
                         imagedestroy($original);
 
                         if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
-                            return @rename($temporaryFile, $destination);
+                            return $this->publishTemporaryFile($temporaryFile, $destination);
                         }
 
                         @unlink($temporaryFile);
@@ -253,7 +257,7 @@ final class PlaceholderGenerator
                 $image->destroy();
 
                 if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
-                    return @rename($temporaryFile, $destination);
+                    return $this->publishTemporaryFile($temporaryFile, $destination);
                 }
             } catch (\Throwable) {
                 // An unsupported image or unavailable codec should not break page rendering.
@@ -263,6 +267,21 @@ final class PlaceholderGenerator
         @unlink($temporaryFile);
 
         return false;
+    }
+
+    /**
+     * Publish a completed temporary file, tolerating concurrent generation.
+     */
+    private function publishTemporaryFile(string $temporaryFile, string $destination): bool
+    {
+        if (@rename($temporaryFile, $destination)) {
+            return true;
+        }
+
+        @unlink($temporaryFile);
+
+        // Another request may have completed the same placeholder first.
+        return is_file($destination) && filesize($destination) > 0;
     }
 
     /**
