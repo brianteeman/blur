@@ -160,6 +160,8 @@
 
         if (!tinySource) {
             image.dataset.blurCurrentSrc = source;
+            image.classList.add('blur-image-loaded');
+            image.classList.remove('blur-image-error');
             delete image.dataset.blurPendingSrc;
             delete image.dataset.blurLoading;
             return;
@@ -194,6 +196,8 @@
             }
 
             image.dataset.blurCurrentSrc = source;
+            image.classList.add('blur-image-loaded');
+            image.classList.remove('blur-image-error');
             delete image.dataset.blurPendingSrc;
             delete image.dataset.blurLoading;
         };
