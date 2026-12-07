@@ -101,6 +101,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
                 $originalSrc = html_entity_decode($srcMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
+                // Resolve relative image URLs against Joomla's site root, not the current page URL.
+                if (!preg_match('#^(?:[a-z][a-z0-9+.-]*:|//|/)#i', $originalSrc)) {
+                    $originalSrc = rtrim(Uri::root(), '/') . '/' . ltrim($originalSrc, '/');
+                }
+
                 if ($this->isExcludedImage($tag)) {
                     return $tag;
                 }
