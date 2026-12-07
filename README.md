@@ -10,6 +10,7 @@ The aim is to make image-heavy pages feel faster: visitors can see a lightweight
 - Process existing local images automatically when their pages are visited.
 - Generate and cache placeholders on demand.
 - Never modify original images.
+- Exclude common logos, icons, avatars and images explicitly marked `no-blur` or `blur-skip`.
 - Work independently of the ecommerce extension, with J2Commerce v6 as the primary integration target.
 - Support Joomla articles, modules, product listings, product pages and galleries.
 - Use WebP for placeholders only. Original images are not converted.

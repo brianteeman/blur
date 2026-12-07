@@ -100,6 +100,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                 }
 
                 $originalSrc = html_entity_decode($srcMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+                if ($this->isExcludedImage($tag, $originalSrc)) {
+                    return $tag;
+                }
+
                 $placeholder = $generator->generate($originalSrc);
                 $dimensions = $generator->getDimensions($originalSrc);
 
@@ -147,6 +152,32 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         }
 
         $app->setBody($this->injectAssets($body));
+    }
+
+    /**
+     * Identify common decorative images that should not receive placeholders.
+     */
+    private function isExcludedImage(string $tag, string $source): bool
+    {
+        $path = parse_url($source, PHP_URL_PATH) ?: $source;
+
+        if (preg_match('#(?:^|[/_.-])(logo|icon|avatar|favicon|sprite)(?:$|[/_.-])#i', $path)) {
+            return true;
+        }
+
+        if (preg_match('/\\sclass\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $classMatch)) {
+            if (preg_match('/(?:^|\\s)(logo|icon|avatar|favicon|sprite|no-blur|blur-skip)(?:\\s|$)/i', $classMatch[2])) {
+                return true;
+            }
+        }
+
+        if (preg_match('/\\salt\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $altMatch)) {
+            if (preg_match('/\\b(logo|icon|avatar|favicon|sprite)\\b/i', $altMatch[2])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
