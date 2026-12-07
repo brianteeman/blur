@@ -30,8 +30,48 @@ final class Blur extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
+            'onBeforeCompileHead' => 'onBeforeCompileHead',
             'onAfterRender' => 'onAfterRender',
         ];
+    }
+
+    /**
+     * Register frontend assets before Joomla compiles the document head.
+     */
+    public function onBeforeCompileHead(): void
+    {
+        $app = $this->getApplication();
+
+        if (!$app->isClient('site')) {
+            return;
+        }
+
+        $document = $app->getDocument();
+
+        if (!$document || $document->getType() !== 'html') {
+            return;
+        }
+
+        $stylePath = JPATH_ROOT . '/media/plg_system_blur/css/blur.css';
+        $scriptPath = JPATH_ROOT . '/media/plg_system_blur/js/blur.js';
+
+        $wa = $document->getWebAssetManager();
+
+        $wa->registerAndUseStyle(
+            'plg_system_blur.blur',
+            'plg_system_blur/css/blur.css',
+            ['version' => is_file($stylePath) ? (string) filemtime($stylePath) : '0.1.0']
+        );
+
+        $wa->registerAndUseScript(
+            'plg_system_blur.blur',
+            'plg_system_blur/js/blur.js',
+            ['version' => is_file($scriptPath) ? (string) filemtime($scriptPath) : '0.1.0'],
+            ['defer' => true]
+        );
+
+        // The original image is provided in a noscript element for visitors without JavaScript.
+        $wa->addInlineStyle('img.blur-image{display:none!important}');
     }
 
     /**
@@ -64,7 +104,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         $insidePicture = false;
 
         $body = preg_replace_callback(
-            '/<img\b[^>]*>/i',
+            '/<img\\b[^>]*>/i',
             function (array $matches) use (&$processed, $originalBody, $generator, &$scanPosition, &$insidePicture): string {
                 $tag = $matches[0][0];
                 $offset = $matches[0][1];
@@ -86,16 +126,16 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                 }
 
                 // Do not interfere with responsive image selection in this first pass.
-                if (preg_match('/\s(srcset|data-srcset)\s*=/i', $tag)) {
+                if (preg_match('/\\s(srcset|data-srcset)\\s*=/i', $tag)) {
                     return $tag;
                 }
 
                 // Images already processed by another implementation are left alone.
-                if (preg_match('/\sdata-blur-src\s*=/i', $tag)) {
+                if (preg_match('/\\sdata-blur-src\\s*=/i', $tag)) {
                     return $tag;
                 }
 
-                if (!preg_match('/\ssrc\s*=\s*(["\'])(.*?)\1/i', $tag, $srcMatch)) {
+                if (!preg_match('/\\ssrc\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $srcMatch)) {
                     return $tag;
                 }
 
@@ -122,13 +162,13 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                 $escapedPlaceholder = htmlspecialchars($placeholder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
                 $tag = preg_replace(
-                    '/(\ssrc\s*=\s*)(["\']).*?\2/i',
+                    '/(\\ssrc\\s*=\\s*)(["\\']).*?\\2/i',
                     '$1"' . $escapedPlaceholder . '"',
                     $tag,
                     1
                 );
 
-                $tag = preg_replace('/\s*\/?>$/', '', $tag);
+                $tag = preg_replace('/\\s*\\/?>$/', '', $tag);
                 $tag = $this->addClass($tag, 'blur-image');
 
                 if (!preg_match('/\\swidth\\s*=/i', $tag)) {
@@ -158,7 +198,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $app->setBody($this->injectAssets($body));
+        $app->setBody($body);
     }
 
     /**
@@ -178,11 +218,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
      */
     private function addClass(string $tag, string $class): string
     {
-        if (preg_match('/\sclass\s*=\s*(["\'])(.*?)\1/i', $tag, $classMatch)) {
+        if (preg_match('/\\sclass\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $classMatch)) {
             $classes = trim($classMatch[2] . ' ' . $class);
 
             return preg_replace(
-                '/\sclass\s*=\s*(["\']).*?\1/i',
+                '/\\sclass\\s*=\\s*(["\\']).*?\\1/i',
                 ' class="' . htmlspecialchars($classes, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"',
                 $tag,
                 1
@@ -197,11 +237,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
      */
     private function addStyle(string $tag, string $declaration): string
     {
-        if (preg_match('/\\sstyle\\s*=\\s*(["\'])(.*?)\\1/i', $tag, $styleMatch)) {
+        if (preg_match('/\\sstyle\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $styleMatch)) {
             $styles = rtrim(trim($styleMatch[2]), ';');
 
             return preg_replace(
-                '/\\sstyle\\s*=\\s*(["\']).*?\\1/i',
+                '/\\sstyle\\s*=\\s*(["\\']).*?\\1/i',
                 ' style="' . htmlspecialchars($styles . '; ' . $declaration, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"',
                 $tag,
                 1
@@ -209,42 +249,5 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         }
 
         return $tag . ' style="' . htmlspecialchars($declaration, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
-    }
-
-    /**
-     * Add the frontend assets after the document has been rendered.
-     *
-     * onAfterRender runs after the Web Asset Manager has rendered the document
-     * head, so the tags are inserted into the final HTML response directly.
-     */
-    private function injectAssets(string $body): string
-    {
-        $pluginUrl = rtrim(Uri::root(true), '/') . '/media/plg_system_blur';
-        $stylePath = JPATH_ROOT . '/media/plg_system_blur/css/blur.css';
-        $scriptPath = JPATH_ROOT . '/media/plg_system_blur/js/blur.js';
-        $styleVersion = is_file($stylePath) ? (string) filemtime($stylePath) : '0.1.0';
-        $scriptVersion = is_file($scriptPath) ? (string) filemtime($scriptPath) : '0.1.0';
-
-        $assets = sprintf(
-            '<link rel="stylesheet" href="%1$s/css/blur.css?v=%3$s">'
-            . "\n"
-            . '<script src="%2$s/js/blur.js?v=%4$s" defer></script>'
-            . "\n"
-            . '<noscript><style>img.blur-image{display:none!important}</style></noscript>',
-            htmlspecialchars($pluginUrl, ENT_QUOTES, 'UTF-8'),
-            htmlspecialchars($pluginUrl, ENT_QUOTES, 'UTF-8'),
-            $styleVersion,
-            $scriptVersion
-        );
-
-        if (stripos($body, '</head>') !== false) {
-            return preg_replace('/<\/head>/i', $assets . "\n</head>", $body, 1);
-        }
-
-        if (stripos($body, '</body>') !== false) {
-            return preg_replace('/<\/body>/i', $assets . "\n</body>", $body, 1);
-        }
-
-        return $assets . $body;
     }
 }
