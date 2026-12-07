@@ -165,14 +165,14 @@ final class Blur extends CMSPlugin implements SubscriberInterface
             return true;
         }
 
-        if (preg_match('/\\sclass\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $classMatch)) {
-            if (preg_match('/(?:^|\\s)(logo|icon|avatar|favicon|sprite|no-blur|blur-skip)(?:\\s|$)/i', $classMatch[2])) {
+        if (preg_match('/\sclass\s*=\s*(["\'])(.*?)\1/i', $tag, $classMatch)) {
+            if (preg_match('/(?:^|\s)(logo|icon|avatar|favicon|sprite|no-blur|blur-skip)(?:\s|$)/i', $classMatch[2])) {
                 return true;
             }
         }
 
-        if (preg_match('/\\salt\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $altMatch)) {
-            if (preg_match('/\\b(logo|icon|avatar|favicon|sprite)\\b/i', $altMatch[2])) {
+        if (preg_match('/\salt\s*=\s*(["\'])(.*?)\1/i', $tag, $altMatch)) {
+            if (preg_match('/\b(logo|icon|avatar|favicon|sprite)\b/i', $altMatch[2])) {
                 return true;
             }
         }
