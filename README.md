@@ -1,1 +1,76 @@
-# blur
+# Blur
+
+A Joomla 6 system plugin that progressively loads local images using tiny, blurred WebP placeholders.
+
+The aim is to make image-heavy pages feel faster: visitors can see a lightweight preview while the full image is downloaded.
+
+## Goals
+
+- Install and enable the plugin; no per-product or per-image configuration.
+- Process existing local images automatically when their pages are visited.
+- Generate and cache placeholders on demand.
+- Never modify original images.
+- Work independently of the ecommerce extension, with J2Commerce v6 as the primary integration target.
+- Support Joomla articles, modules, product listings, product pages and galleries.
+- Use WebP for placeholders only. Original images are not converted.
+- No AVIF conversion, external services or paid dependencies.
+
+## Repository layout
+
+```text
+blur/
+├── blur.xml
+├── services/
+│   └── provider.php
+├── src/
+│   ├── Extension/
+│   │   └── Blur.php
+│   └── Service/
+│       └── PlaceholderGenerator.php
+├── language/
+│   └── en-GB/
+│       ├── plg_system_blur.ini
+│       └── plg_system_blur.sys.ini
+├── js/
+│   └── blur.js
+├── css/
+│   └── blur.css
+├── README.md
+└── LICENSE
+```
+
+## Requirements
+
+- Joomla 6
+- PHP 8.1 or later
+- GD with WebP support, or Imagick with WebP support
+
+If image processing is unavailable or an image cannot be processed, the plugin leaves that image unchanged.
+
+## Current implementation status
+
+The first development increment establishes the installable plugin and the initial blur-up pipeline.
+
+Currently processed:
+- Local JPEG, PNG and WebP images referenced by ordinary `img[src]` elements.
+- Images for which the server can generate a WebP placeholder using GD or Imagick.
+
+Currently skipped:
+- Images using `srcset` or `data-srcset`.
+- Remote images, SVGs, GIFs and data URLs.
+- Images inserted into the page after the initial HTML response.
+- CSS background images.
+
+These exclusions are intentional for the first increment: responsive images and dynamically updated product galleries need dedicated handling so the plugin does not interfere with the browser's image selection or J2Commerce variant behaviour.
+
+## Placeholder cache
+
+Generated placeholders are stored in `images/blur-cache/`. The cache key includes the canonical source path, modification time, file size and placeholder settings. When the source image changes, a new cache entry is generated.
+
+Original images are never overwritten.
+
+## Development
+
+The plugin subscribes to Joomla's `onAfterRender` event and only processes frontend HTML responses. The image-processing service is kept separate from the plugin event class.
+
+No GitHub Actions or automated test suite has been added yet.
