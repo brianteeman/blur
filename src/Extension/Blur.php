@@ -161,7 +161,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
     {
         $path = parse_url($source, PHP_URL_PATH) ?: $source;
 
-        if (preg_match('#(?:^|[/_.-])(logo|icon|avatar|favicon|sprite)(?:$|[/_.-])#i', $path)) {
+        if (preg_match('#(?:^|[/_.-])(logos?|icons?|avatars?|favicon|sprites?)(?:$|[/_.-])#i', $path)) {
             return true;
         }
 
