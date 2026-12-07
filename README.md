@@ -58,7 +58,7 @@ Currently processed:
 
 Currently skipped:
 - Images using `srcset` or `data-srcset`.
-- Remote images, SVGs, GIFs and data URLs.
+- Remote images, SVGs, AVIF and data URLs.
 - Images inserted into the page after the initial HTML response.
 - CSS background images.
 
