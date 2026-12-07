@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="plugin" group="system" method="upgrade">
     <name>plg_system_blur</name>
-    <version>0.1.0</version>
+    <version>1.0</version>
     <creationDate>December 2026</creationDate>
     <author>Brian Teeman</author>
     <copyright>Copyright (C) Brian Teeman</copyright>

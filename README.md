@@ -78,6 +78,26 @@ The installable extension lives in `plg_system_blur/`. The repository also conta
 
 The current workflow checks PHP and JavaScript syntax. Automated Joomla browser/integration tests have not yet been added.
 
+## Making a release
+
+Releases are built and published automatically by GitHub Actions when a version tag is pushed. The workflow creates the installable `plg_system_blur.zip` from the contents of `plg_system_blur/` and attaches it to a GitHub Release. Joomla's update manifest points to the ZIP attached to the latest release.
+
+To publish a release:
+
+1. Update the version number in all three files: `plg_system_blur/blur.xml`, `update.xml`, and `plg_system_blur/changelog.xml`.
+2. Update the release date and release notes in `plg_system_blur/changelog.xml`.
+3. Commit and push those changes to `main`.
+4. Create and push a tag matching the version, prefixed with `v`. For example, for version `1.0`:
+
+   ```bash
+   git tag v1.0
+   git push origin v1.0
+   ```
+
+5. Check the **Actions** tab on GitHub to confirm that the release workflow completed. The workflow creates the GitHub Release and uploads `plg_system_blur.zip`.
+
+Do not create the GitHub Release or upload the ZIP manually; pushing the version tag triggers the release workflow.
+
 ## License
 
 GNU General Public License version 2 or later. See [LICENSE](LICENSE).
