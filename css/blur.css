@@ -7,7 +7,7 @@
 
 img.blur-image {
     filter: blur(12px);
-    transition: filter 300ms ease;
+    transition: filter 450ms ease-out;
 }
 
 img.blur-image.blur-image-loaded,
