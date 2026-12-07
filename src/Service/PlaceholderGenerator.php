@@ -8,11 +8,11 @@
  * @license     GNU General Public License version 2 or later
  */
 
-namespace Teeman\Plugin\System\Blur\Service;
+namespace Teeman\\Plugin\\System\\Blur\\Service;
 
-\defined('_JEXEC') or die;
+\\defined('_JEXEC') or die;
 
-use Joomla\CMS\Uri\Uri;
+use Joomla\\CMS\\Uri\\Uri;
 
 /**
  * Creates and caches tiny WebP image placeholders.
@@ -52,20 +52,6 @@ final class PlaceholderGenerator
         $source = $this->resolveLocalImage($imageUrl);
 
         if ($source === null) {
-            return null;
-        }
-
-        // J2Commerce already creates tiny WebP derivatives beside product images.
-        // Reuse them when they are available and newer than the source image.
-        $existingPlaceholder = $this->findExistingPlaceholder($source);
-
-        if ($existingPlaceholder !== null) {
-            return $this->fileUrl($existingPlaceholder);
-        }
-
-        // A J2Commerce tiny image is already a lightweight preview; do not create
-        // another placeholder for it.
-        if (basename(dirname($source)) === 'tiny') {
             return null;
         }
 
@@ -149,7 +135,7 @@ final class PlaceholderGenerator
 
         $path = rawurldecode($parts['path'] ?? '');
 
-        if ($path === '' || str_contains($path, "\0")) {
+        if ($path === '' || str_contains($path, "\\0")) {
             return null;
         }
 
@@ -254,14 +240,14 @@ final class PlaceholderGenerator
                         imagedestroy($original);
                     }
                 }
-            } catch (\Throwable) {
+            } catch (\\Throwable) {
                 @unlink($temporaryFile);
             }
         }
 
-        if (class_exists(\Imagick::class)) {
+        if (class_exists(\\Imagick::class)) {
             try {
-                $image = new \Imagick($source);
+                $image = new \\Imagick($source);
                 $image->setIteratorIndex(0);
                 $image->thumbnailImage(self::PLACEHOLDER_SIZE, self::PLACEHOLDER_SIZE, true, true);
                 $image->setImageFormat('webp');
@@ -273,7 +259,7 @@ final class PlaceholderGenerator
                 if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
                     return $this->publishTemporaryFile($temporaryFile, $destination);
                 }
-            } catch (\Throwable) {
+            } catch (\\Throwable) {
                 // An unsupported image or unavailable codec should not break page rendering.
             }
         }
@@ -299,69 +285,6 @@ final class PlaceholderGenerator
     }
 
     /**
-     * Find a J2Commerce tiny derivative for an original or thumbnail image.
-     */
-    private function findExistingPlaceholder(string $source): ?string
-    {
-        $directory = dirname($source);
-
-        if (basename($directory) === 'tiny') {
-            return null;
-        }
-
-        if (basename($directory) === 'thumbs') {
-            $directory = dirname($directory);
-        }
-
-        $candidate = realpath($directory . '/tiny/' . pathinfo($source, PATHINFO_FILENAME) . '.webp');
-        $root = realpath(JPATH_ROOT);
-
-        if ($candidate === false || $root === false || !is_file($candidate)) {
-            return null;
-        }
-
-        if (!str_starts_with($candidate, $root . DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        $sourceModified = @filemtime($source);
-        $candidateModified = @filemtime($candidate);
-
-        if ($sourceModified === false || $candidateModified === false || $candidateModified < $sourceModified) {
-            return null;
-        }
-
-        $imageInfo = @getimagesize($candidate);
-
-        if (
-            $imageInfo === false
-            || ($imageInfo['mime'] ?? '') !== 'image/webp'
-            || max((int) $imageInfo[0], (int) $imageInfo[1]) > 200
-        ) {
-            return null;
-        }
-
-        return $candidate;
-    }
-
-    /**
-     * Return a public URL for an image file inside the Joomla root.
-     */
-    private function fileUrl(string $file): string
-    {
-        $root = realpath(JPATH_ROOT);
-
-        if ($root === false) {
-            return '';
-        }
-
-        $relativePath = ltrim(substr($file, strlen($root)), DIRECTORY_SEPARATOR);
-        $relativePath = str_replace(DIRECTORY_SEPARATOR, '/', $relativePath);
-
-        return rtrim(Uri::root(), '/') . '/' . $relativePath;
-    }
-
-    /**
      * Return the public URL of a cached placeholder.
      */
     private function cacheUrl(string $cacheKey): string
@@ -384,7 +307,7 @@ final class PlaceholderGenerator
         if (!is_file($rules)) {
             @file_put_contents(
                 $rules,
-                "<FilesMatch \"\\.(php|phtml|phar)$\">\n    Require all denied\n</FilesMatch>\n"
+                "<FilesMatch \"\\.(php|phtml|phar)$\">\\n    Require all denied\\n</FilesMatch>\\n"
             );
         }
     }
