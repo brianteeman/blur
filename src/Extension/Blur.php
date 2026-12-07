@@ -92,8 +92,9 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
                 $originalSrc = html_entity_decode($srcMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $placeholder = $generator->generate($originalSrc);
+                $dimensions = $generator->getDimensions($originalSrc);
 
-                if ($placeholder === null) {
+                if ($placeholder === null || $dimensions === null) {
                     return $tag;
                 }
 
@@ -110,6 +111,15 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
                 $tag = preg_replace('/\s*\/?>$/', '', $tag);
                 $tag = $this->addClass($tag, 'blur-image');
+
+                if (!preg_match('/\\swidth\\s*=/i', $tag)) {
+                    $tag .= ' width="' . (int) $dimensions['width'] . '"';
+                }
+
+                if (!preg_match('/\\sheight\\s*=/i', $tag)) {
+                    $tag .= ' height="' . (int) $dimensions['height'] . '"';
+                }
+
                 $tag .= ' data-blur-src="' . $escapedOriginal . '">';
 
                 $processed++;

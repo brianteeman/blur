@@ -83,6 +83,31 @@ final class PlaceholderGenerator
     }
 
     /**
+     * Get the intrinsic dimensions of a supported local image.
+     *
+     * @return  array{width:int,height:int}|null
+     */
+    public function getDimensions(string $imageUrl): ?array
+    {
+        $source = $this->resolveLocalImage($imageUrl);
+
+        if ($source === null) {
+            return null;
+        }
+
+        $imageInfo = @getimagesize($source);
+
+        if ($imageInfo === false) {
+            return null;
+        }
+
+        return [
+            'width'  => (int) $imageInfo[0],
+            'height' => (int) $imageInfo[1],
+        ];
+    }
+
+    /**
      * Resolve a URL to a file inside the Joomla root.
      */
     private function resolveLocalImage(string $imageUrl): ?string
@@ -101,7 +126,10 @@ final class PlaceholderGenerator
 
         $siteHost = parse_url(Uri::root(), PHP_URL_HOST);
 
-        if (!empty($parts['host']) && strtolower($parts['host']) !== strtolower((string) $siteHost)) {
+        if (
+            !empty($parts['host']) && strtolower($parts['host']) !== strtolower((string) $siteHost)
+            || !empty($parts['scheme']) && !in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+        ) {
             return null;
         }
 
