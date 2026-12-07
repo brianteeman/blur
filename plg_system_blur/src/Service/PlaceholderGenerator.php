@@ -40,14 +40,15 @@ final class PlaceholderGenerator
      * Maximum number of source image pixels accepted for on-demand processing.
      */
     private const MAX_SOURCE_PIXELS = 40_000_000;
+    private const MEMORY_RESERVE = 32 * 1024 * 1024;
+    private const MEMORY_PER_PIXEL = 8;
 
     /**
-     * Generate a placeholder URL for a local image.
+     * Generate a placeholder and return its URL and display dimensions.
      *
-     * Returns null when the image is remote, unsupported, unavailable, or
-     * cannot be processed by the server.
+     * @return array{url:string,width:int,height:int}|null
      */
-    public function generate(string $imageUrl): ?string
+    public function generate(string $imageUrl): ?array
     {
         $source = $this->resolveLocalImage($imageUrl);
 
@@ -55,56 +56,37 @@ final class PlaceholderGenerator
             return null;
         }
 
-        $modified = (string) @filemtime($source);
-        $size = (string) @filesize($source);
-        $cacheKey = hash(
-            'sha256',
-            $source . '|' . $modified . '|' . $size . '|' . self::PLACEHOLDER_SIZE . '|' . self::WEBP_QUALITY
-        );
+        $info = @getimagesize($source);
 
+        if ($info === false) {
+            return null;
+        }
+
+        $orientation = $this->getOrientation($source, $info['mime'] ?? '');
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+
+        if ($orientation >= 5 && $orientation <= 8) {
+            [$width, $height] = [$height, $width];
+        }
+
+        $cacheKey = hash('sha256', $source . '|' . (string) @filemtime($source) . '|' . (string) @filesize($source) . '|32|35|2');
         $cacheDirectory = JPATH_ROOT . '/images/blur-cache';
         $cacheFile = $cacheDirectory . '/' . $cacheKey . '.webp';
 
-        if (is_file($cacheFile) && filesize($cacheFile) > 0) {
-            return $this->cacheUrl($cacheKey);
+        if (!is_file($cacheFile) || filesize($cacheFile) === 0) {
+            if (!is_dir($cacheDirectory) && !@mkdir($cacheDirectory, 0755, true) && !is_dir($cacheDirectory)) {
+                return null;
+            }
+
+            $this->protectCacheDirectory($cacheDirectory);
+
+            if (!$this->createPlaceholder($source, $cacheFile, $orientation)) {
+                return null;
+            }
         }
 
-        if (!is_dir($cacheDirectory) && !@mkdir($cacheDirectory, 0755, true) && !is_dir($cacheDirectory)) {
-            return null;
-        }
-
-        $this->protectCacheDirectory($cacheDirectory);
-
-        if (!$this->createPlaceholder($source, $cacheFile)) {
-            return null;
-        }
-
-        return $this->cacheUrl($cacheKey);
-    }
-
-    /**
-     * Get the intrinsic dimensions of a supported local image.
-     *
-     * @return  array{width:int,height:int}|null
-     */
-    public function getDimensions(string $imageUrl): ?array
-    {
-        $source = $this->resolveLocalImage($imageUrl);
-
-        if ($source === null) {
-            return null;
-        }
-
-        $imageInfo = @getimagesize($source);
-
-        if ($imageInfo === false) {
-            return null;
-        }
-
-        return [
-            'width'  => (int) $imageInfo[0],
-            'height' => (int) $imageInfo[1],
-        ];
+        return ['url' => $this->cacheUrl($cacheKey), 'width' => $width, 'height' => $height];
     }
 
     /**
@@ -183,10 +165,67 @@ final class PlaceholderGenerator
     }
 
     /**
+     * Read EXIF orientation for JPEG files when the EXIF extension is available.
+     */
+    private function getOrientation(string $source, string $mime): int
+    {
+        if ($mime !== 'image/jpeg' || !function_exists('exif_read_data')) {
+            return 1;
+        }
+
+        try {
+            $exif = @exif_read_data($source, 'IFD0');
+
+            return isset($exif['Orientation']) ? (int) $exif['Orientation'] : 1;
+        } catch (\\Throwable) {
+            return 1;
+        }
+    }
+
+    /**
+     * Estimate whether decoding can fit within PHP's configured memory limit.
+     */
+    private function hasEnoughMemory(string $source): bool
+    {
+        $limit = trim((string) ini_get('memory_limit'));
+
+        if ($limit === '' || $limit === '-1') {
+            return true;
+        }
+
+        if (!preg_match('/^([0-9]+)\\s*([KMG]?)$/i', $limit, $matches)) {
+            return true;
+        }
+
+        $bytes = (int) $matches[1] * match (strtoupper($matches[2] ?? '')) {
+            'G' => 1024 * 1024 * 1024,
+            'M' => 1024 * 1024,
+            'K' => 1024,
+            default => 1,
+        };
+
+        $info = @getimagesize($source);
+
+        if ($info === false) {
+            return false;
+        }
+
+        $estimate = ((int) $info[0] * (int) $info[1] * self::MEMORY_PER_PIXEL)
+            + (int) filesize($source)
+            + self::MEMORY_RESERVE;
+
+        return $estimate <= ($bytes - memory_get_usage(true));
+    }
+
+    /**
      * Create the placeholder using GD, falling back to Imagick.
      */
-    private function createPlaceholder(string $source, string $destination): bool
+    private function createPlaceholder(string $source, string $destination, int $orientation): bool
     {
+        if (!$this->hasEnoughMemory($source)) {
+            return false;
+        }
+
         $temporaryFile = @tempnam(dirname($destination), 'blur-');
 
         if ($temporaryFile === false) {
@@ -197,53 +236,72 @@ final class PlaceholderGenerator
             try {
                 $contents = @file_get_contents($source);
                 $original = $contents !== false ? @imagecreatefromstring($contents) : false;
+                unset($contents);
 
                 if ($original !== false) {
+                    switch ($orientation) {
+                        case 2:
+                            imageflip($original, IMG_FLIP_HORIZONTAL);
+                            break;
+                        case 3:
+                            $original = $this->rotateImage($original, 180);
+                            break;
+                        case 4:
+                            imageflip($original, IMG_FLIP_VERTICAL);
+                            break;
+                        case 5:
+                            $original = $this->rotateImage($original, 90);
+                            imageflip($original, IMG_FLIP_HORIZONTAL);
+                            break;
+                        case 6:
+                            $original = $this->rotateImage($original, -90);
+                            break;
+                        case 7:
+                            $original = $this->rotateImage($original, -90);
+                            imageflip($original, IMG_FLIP_HORIZONTAL);
+                            break;
+                        case 8:
+                            $original = $this->rotateImage($original, 90);
+                            break;
+                    }
+
                     $width = imagesx($original);
                     $height = imagesy($original);
+                    $scale = min(self::PLACEHOLDER_SIZE / $width, self::PLACEHOLDER_SIZE / $height);
+                    $targetWidth = max(1, (int) round($width * $scale));
+                    $targetHeight = max(1, (int) round($height * $scale));
+                    $placeholder = imagecreatetruecolor($targetWidth, $targetHeight);
 
-                    if ($width > 0 && $height > 0) {
-                        $scale = min(self::PLACEHOLDER_SIZE / $width, self::PLACEHOLDER_SIZE / $height);
-                        $targetWidth = max(1, (int) round($width * $scale));
-                        $targetHeight = max(1, (int) round($height * $scale));
-                        $placeholder = imagecreatetruecolor($targetWidth, $targetHeight);
+                    imagealphablending($placeholder, false);
+                    imagesavealpha($placeholder, true);
+                    $transparent = imagecolorallocatealpha($placeholder, 0, 0, 0, 127);
+                    imagefilledrectangle($placeholder, 0, 0, $targetWidth, $targetHeight, $transparent);
+                    imagecopyresampled($placeholder, $original, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
-                        imagealphablending($placeholder, false);
-                        imagesavealpha($placeholder, true);
-                        $transparent = imagecolorallocatealpha($placeholder, 0, 0, 0, 127);
-                        imagefilledrectangle($placeholder, 0, 0, $targetWidth, $targetHeight, $transparent);
+                    $created = @imagewebp($placeholder, $temporaryFile, self::WEBP_QUALITY);
+                    unset($placeholder, $original);
 
-                        imagecopyresampled(
-                            $placeholder,
-                            $original,
-                            0,
-                            0,
-                            0,
-                            0,
-                            $targetWidth,
-                            $targetHeight,
-                            $width,
-                            $height
-                        );
-
-                        $created = @imagewebp($placeholder, $temporaryFile, self::WEBP_QUALITY);
-                        if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
-                            return $this->publishTemporaryFile($temporaryFile, $destination);
-                        }
-
-                        @unlink($temporaryFile);
-                    } else {
+                    if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
+                        return $this->publishTemporaryFile($temporaryFile, $destination);
                     }
                 }
-            } catch (\Throwable) {
+            } catch (\\Throwable) {
                 @unlink($temporaryFile);
             }
         }
 
-        if (class_exists(\Imagick::class)) {
+        if (class_exists(\\Imagick::class)) {
             try {
-                $image = new \Imagick($source);
+                $image = new \\Imagick();
+                $image->setResourceLimit(\\Imagick::RESOURCETYPE_MEMORY, 128 * 1024 * 1024);
+                $image->setResourceLimit(\\Imagick::RESOURCETYPE_MAP, 256 * 1024 * 1024);
+                $image->readImage($source);
                 $image->setIteratorIndex(0);
+
+                if (method_exists($image, 'autoOrientImage')) {
+                    $image->autoOrientImage();
+                }
+
                 $image->thumbnailImage(self::PLACEHOLDER_SIZE, self::PLACEHOLDER_SIZE, true, true);
                 $image->setImageFormat('webp');
                 $image->setImageCompressionQuality(self::WEBP_QUALITY);
@@ -254,7 +312,7 @@ final class PlaceholderGenerator
                 if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
                     return $this->publishTemporaryFile($temporaryFile, $destination);
                 }
-            } catch (\Throwable) {
+            } catch (\\Throwable) {
                 // An unsupported image or unavailable codec should not break page rendering.
             }
         }
@@ -262,6 +320,16 @@ final class PlaceholderGenerator
         @unlink($temporaryFile);
 
         return false;
+    }
+
+    /**
+     * Rotate a GD image, retaining the original if rotation fails.
+     */
+    private function rotateImage(\\GdImage $image, int $angle): \\GdImage
+    {
+        $rotated = imagerotate($image, $angle, 0);
+
+        return $rotated === false ? $image : $rotated;
     }
 
     /**

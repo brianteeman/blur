@@ -149,16 +149,15 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                     return $tag;
                 }
 
-                $placeholder = $generator->generate($originalSrc);
-                $dimensions = $generator->getDimensions($originalSrc);
+                $image = $generator->generate($originalSrc);
 
-                if ($placeholder === null || $dimensions === null) {
+                if ($image === null) {
                     return $tag;
                 }
 
                 $originalTag = $tag;
                 $escapedOriginal = htmlspecialchars($originalSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $escapedPlaceholder = htmlspecialchars($placeholder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $escapedPlaceholder = htmlspecialchars($image['url'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
                 $tag = preg_replace(
                     '/(\ssrc\s*=\s*)(["\']).*?\2/i',
@@ -171,11 +170,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                 $tag = $this->addClass($tag, 'blur-image');
 
                 if (!preg_match('/\\swidth\\s*=/i', $tag)) {
-                    $tag .= ' width="' . (int) $dimensions['width'] . '"';
+                    $tag .= ' width="' . (int) $image['width'] . '"';
                 }
 
                 if (!preg_match('/\\sheight\\s*=/i', $tag)) {
-                    $tag .= ' height="' . (int) $dimensions['height'] . '"';
+                    $tag .= ' height="' . (int) $image['height'] . '"';
                 }
 
                 $tag = $this->addStyle($tag, 'aspect-ratio: ' . (int) $dimensions['width'] . ' / ' . (int) $dimensions['height']);

@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Create plugin package
-        run: zip -r plg_system_blur.zip blur.xml services src language js css
+        run: cd plg_system_blur && zip -r ../plg_system_blur.zip . -x '*.DS_Store'
 
       - name: Upload package
         uses: actions/upload-artifact@v4
