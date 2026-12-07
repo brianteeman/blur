@@ -60,19 +60,28 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         $generator = new PlaceholderGenerator();
         $processed = 0;
         $originalBody = $body;
+        $scanPosition = 0;
+        $insidePicture = false;
 
         $body = preg_replace_callback(
             '/<img\b[^>]*>/i',
-            function (array $matches) use (&$processed, $originalBody, $generator): string {
+            function (array $matches) use (&$processed, $originalBody, $generator, &$scanPosition, &$insidePicture): string {
                 $tag = $matches[0][0];
                 $offset = $matches[0][1];
 
-                // Leave images inside picture elements to the browser's responsive image selection.
-                $before = substr($originalBody, 0, $offset);
-                $pictureOpen = strripos($before, '<picture');
-                $pictureClose = strripos($before, '</picture>');
+                // Track picture elements without repeatedly scanning the whole response.
+                $between = substr($originalBody, $scanPosition, $offset - $scanPosition);
+                $pictureOpen = strripos($between, '<picture');
+                $pictureClose = strripos($between, '</picture>');
 
-                if ($pictureOpen !== false && ($pictureClose === false || $pictureOpen > $pictureClose)) {
+                if ($pictureOpen !== false || $pictureClose !== false) {
+                    $insidePicture = $pictureOpen !== false && ($pictureClose === false || $pictureOpen > $pictureClose);
+                }
+
+                $scanPosition = $offset + strlen($tag);
+
+                // Leave images inside picture elements to the browser's responsive image selection.
+                if ($insidePicture) {
                     return $tag;
                 }
 
