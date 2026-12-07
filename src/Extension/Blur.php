@@ -205,7 +205,9 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         $scriptVersion = is_file($scriptPath) ? (string) filemtime($scriptPath) : '0.1.0';
 
         $assets = sprintf(
-            '<link rel="stylesheet" href="%1$s/css/blur.css?v=%3$s">'
+            '<style>img.blur-image{filter:blur(12px);transform:scale(1.02);transition:filter 300ms ease,transform 300ms ease}img.blur-image.blur-image-loaded,img.blur-image.blur-image-error{filter:blur(0);transform:none}</style>'
+            . "\n"
+            . '<link rel="stylesheet" href="%1$s/css/blur.css?v=%3$s">'
             . "\n"
             . '<script src="%2$s/js/blur.js?v=%4$s" defer></script>'
             . "\n"
