@@ -81,7 +81,7 @@ final class PlaceholderGenerator
 
             $this->protectCacheDirectory($cacheDirectory);
 
-            if (!$this->createPlaceholder($source, $cacheFile, $orientation)) {
+            if (!$this->createPlaceholder($source, $cacheFile, $orientation, (int) $info[0], (int) $info[1])) {
                 return null;
             }
         }
@@ -185,7 +185,7 @@ final class PlaceholderGenerator
     /**
      * Estimate whether decoding can fit within PHP's configured memory limit.
      */
-    private function hasEnoughMemory(string $source): bool
+    private function hasEnoughMemory(string $source, int $width, int $height): bool
     {
         $limit = trim((string) ini_get('memory_limit'));
 
@@ -204,13 +204,7 @@ final class PlaceholderGenerator
             default => 1,
         };
 
-        $info = @getimagesize($source);
-
-        if ($info === false) {
-            return false;
-        }
-
-        $estimate = ((int) $info[0] * (int) $info[1] * self::MEMORY_PER_PIXEL)
+        $estimate = ($width * $height * self::MEMORY_PER_PIXEL)
             + (int) filesize($source)
             + self::MEMORY_RESERVE;
 
@@ -220,9 +214,9 @@ final class PlaceholderGenerator
     /**
      * Create the placeholder using GD, falling back to Imagick.
      */
-    private function createPlaceholder(string $source, string $destination, int $orientation): bool
+    private function createPlaceholder(string $source, string $destination, int $orientation, int $sourceWidth, int $sourceHeight): bool
     {
-        if (!$this->hasEnoughMemory($source)) {
+        if (!$this->hasEnoughMemory($source, $sourceWidth, $sourceHeight)) {
             return false;
         }
 

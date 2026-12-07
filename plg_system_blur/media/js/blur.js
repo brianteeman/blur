@@ -38,7 +38,6 @@
             image.classList.add('blur-image-error');
 
             delete image.dataset.blurSrc;
-            delete image.dataset.blurSrc;
             delete image.dataset.blurLoading;
         };
 

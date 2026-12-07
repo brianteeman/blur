@@ -177,7 +177,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                     $tag .= ' height="' . (int) $image['height'] . '"';
                 }
 
-                $tag = $this->addStyle($tag, 'aspect-ratio: ' . (int) $dimensions['width'] . ' / ' . (int) $dimensions['height']);
+                $tag = $this->addStyle($tag, 'aspect-ratio: ' . (int) $image['width'] . ' / ' . (int) $image['height']);
 
                 $tag .= ' data-blur-src="' . $escapedOriginal . '">';
 
