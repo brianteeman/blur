@@ -52,8 +52,9 @@ If image processing is unavailable or an image cannot be processed, the plugin l
 The first development increment establishes the installable plugin and the initial blur-up pipeline.
 
 Currently processed:
-- Local JPEG, PNG and WebP images referenced by ordinary `img[src]` elements.
-- Images for which the server can generate a WebP placeholder using GD or Imagick.
+- Local JPEG, PNG, GIF and WebP images referenced by ordinary `img[src]` elements.
+- J2Commerce images reuse an existing, sufficiently small `tiny/*.webp` derivative when one is available.
+- Otherwise, a 32px WebP placeholder is generated using GD or Imagick.
 
 Currently skipped:
 - Images using `srcset` or `data-srcset`.
@@ -65,7 +66,7 @@ These exclusions are intentional for the first increment: responsive images and 
 
 ## Placeholder cache
 
-Generated placeholders are stored in `images/blur-cache/`. The cache key includes the canonical source path, modification time, file size and placeholder settings. When the source image changes, a new cache entry is generated.
+Generated placeholders are stored in `images/blur-cache/`. The cache key includes the canonical source path, modification time, file size and placeholder settings. When the source image changes, a new cache entry is generated. Existing J2Commerce tiny derivatives are reused only when they are WebP files, no larger than 200px on either side, and at least as new as the source image.
 
 Original images are never overwritten.
 
