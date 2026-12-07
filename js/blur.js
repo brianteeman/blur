@@ -278,7 +278,11 @@
                     }
 
                     node.querySelectorAll('img[data-blur-src]').forEach(observeInitialImage);
-                    node.querySelectorAll(j2commerceImageSelector).forEach(loadDynamicImage);
+                    node.querySelectorAll(j2commerceImageSelector).forEach((image) => {
+                        if (!image.hasAttribute('data-blur-src')) {
+                            loadDynamicImage(image);
+                        }
+                    });
                 });
             });
         });
