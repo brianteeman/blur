@@ -159,7 +159,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
      */
     private function isExcludedImage(string $tag): bool
     {
-        if (!preg_match('/\\sclass\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $classMatch)) {
+        if (!preg_match("/\\sclass\\s*=\\s*([\\"'])(.*?)\\1/i", $tag, $classMatch)) {
             return false;
         }
 
