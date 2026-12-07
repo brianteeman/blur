@@ -55,6 +55,20 @@ final class PlaceholderGenerator
             return null;
         }
 
+        // J2Commerce already creates tiny WebP derivatives beside product images.
+        // Reuse them when they are available and newer than the source image.
+        $existingPlaceholder = $this->findExistingPlaceholder($source);
+
+        if ($existingPlaceholder !== null) {
+            return $this->fileUrl($existingPlaceholder);
+        }
+
+        // A J2Commerce tiny image is already a lightweight preview; do not create
+        // another placeholder for it.
+        if (str_contains(str_replace('\\\\', '/', $source), '/tiny/')) {
+            return null;
+        }
+
         $modified = (string) @filemtime($source);
         $size = (string) @filesize($source);
         $cacheKey = hash(
@@ -282,6 +296,69 @@ final class PlaceholderGenerator
 
         // Another request may have completed the same placeholder first.
         return is_file($destination) && filesize($destination) > 0;
+    }
+
+    /**
+     * Find a J2Commerce tiny derivative for an original or thumbnail image.
+     */
+    private function findExistingPlaceholder(string $source): ?string
+    {
+        $directory = dirname($source);
+
+        if (basename($directory) === 'tiny') {
+            return null;
+        }
+
+        if (basename($directory) === 'thumbs') {
+            $directory = dirname($directory);
+        }
+
+        $candidate = realpath($directory . '/tiny/' . pathinfo($source, PATHINFO_FILENAME) . '.webp');
+        $root = realpath(JPATH_ROOT);
+
+        if ($candidate === false || $root === false || !is_file($candidate)) {
+            return null;
+        }
+
+        if (!str_starts_with($candidate, $root . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        $sourceModified = @filemtime($source);
+        $candidateModified = @filemtime($candidate);
+
+        if ($sourceModified === false || $candidateModified === false || $candidateModified < $sourceModified) {
+            return null;
+        }
+
+        $imageInfo = @getimagesize($candidate);
+
+        if (
+            $imageInfo === false
+            || ($imageInfo['mime'] ?? '') !== 'image/webp'
+            || max((int) $imageInfo[0], (int) $imageInfo[1]) > 200
+        ) {
+            return null;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Return a public URL for an image file inside the Joomla root.
+     */
+    private function fileUrl(string $file): string
+    {
+        $root = realpath(JPATH_ROOT);
+
+        if ($root === false) {
+            return '';
+        }
+
+        $relativePath = ltrim(substr($file, strlen($root)), DIRECTORY_SEPARATOR);
+        $relativePath = str_replace(DIRECTORY_SEPARATOR, '/', $relativePath);
+
+        return rtrim(Uri::root(), '/') . '/' . $relativePath;
     }
 
     /**
