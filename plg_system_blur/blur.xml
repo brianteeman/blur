@@ -22,4 +22,7 @@
         <language tag="en-GB">language/en-GB/plg_system_blur.ini</language>
         <language tag="en-GB">language/en-GB/plg_system_blur.sys.ini</language>
     </languages>
+    <updateservers>
+        <server type="extension" name="Blur Updates">https://raw.githubusercontent.com/brianteeman/blur/main/update.xml</server>
+    </updateservers>
 </extension>
