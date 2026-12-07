@@ -177,7 +177,7 @@ final class PlaceholderGenerator
             $exif = @exif_read_data($source, 'IFD0');
 
             return isset($exif['Orientation']) ? (int) $exif['Orientation'] : 1;
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return 1;
         }
     }
@@ -279,16 +279,16 @@ final class PlaceholderGenerator
                         return $this->publishTemporaryFile($temporaryFile, $destination);
                     }
                 }
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 @unlink($temporaryFile);
             }
         }
 
-        if (class_exists(\\Imagick::class)) {
+        if (class_exists(\Imagick::class)) {
             try {
-                $image = new \\Imagick();
-                $image->setResourceLimit(\\Imagick::RESOURCETYPE_MEMORY, 128 * 1024 * 1024);
-                $image->setResourceLimit(\\Imagick::RESOURCETYPE_MAP, 256 * 1024 * 1024);
+                $image = new \Imagick();
+                $image->setResourceLimit(\Imagick::RESOURCETYPE_MEMORY, 128 * 1024 * 1024);
+                $image->setResourceLimit(\Imagick::RESOURCETYPE_MAP, 256 * 1024 * 1024);
                 $image->readImage($source);
                 $image->setIteratorIndex(0);
 
@@ -306,7 +306,7 @@ final class PlaceholderGenerator
                 if ($created && is_file($temporaryFile) && filesize($temporaryFile) > 0) {
                     return $this->publishTemporaryFile($temporaryFile, $destination);
                 }
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 // An unsupported image or unavailable codec should not break page rendering.
             }
         }
@@ -319,7 +319,7 @@ final class PlaceholderGenerator
     /**
      * Rotate a GD image, retaining the original if rotation fails.
      */
-    private function rotateImage(\\GdImage $image, int $angle): \\GdImage
+    private function rotateImage(\GdImage $image, int $angle): \GdImage
     {
         $rotated = imagerotate($image, $angle, 0);
 
