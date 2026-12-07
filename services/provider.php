@@ -8,18 +8,29 @@
  * @license     GNU General Public License version 2 or later
  */
 
-defined('_JEXEC') or die;
+\defined('_JEXEC') or die;
 
-use Joomla\CMS\Extension\Service\Provider\Plugin;
+use Joomla\CMS\Extension\PluginInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
+use Teeman\Plugin\System\Blur\Extension\Blur;
 
-return new class implements ServiceProviderInterface {
+return new class () implements ServiceProviderInterface {
     /**
-     * Registers the plugin service provider.
+     * Registers the service provider with a DI container.
      */
     public function register(Container $container): void
     {
-        $container->registerServiceProvider(new Plugin());
+        $container->set(
+            PluginInterface::class,
+            $container->lazy(Blur::class, function (Container $container) {
+                $plugin = new Blur((array) PluginHelper::getPlugin('system', 'blur'));
+                $plugin->setApplication(Factory::getApplication());
+
+                return $plugin;
+            })
+        );
     }
 };
