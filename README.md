@@ -42,7 +42,7 @@ blur/
 ## Requirements
 
 - Joomla 6
-- PHP 8.1 or later
+- PHP 8.3 or later
 - GD with WebP support, or Imagick with WebP support
 
 If image processing is unavailable or an image cannot be processed, the plugin leaves that image unchanged.
