@@ -4,6 +4,8 @@
     <version>1.0</version>
     <creationDate>December 2026</creationDate>
     <author>Brian Teeman</author>
+    <authorEmail>brian@teeman.net</authorEmail>
+    <authorUrl>https://brian.teeman.net</authorUrl>
     <copyright>Copyright (C) Brian Teeman</copyright>
     <license>GNU General Public License version 2 or later</license>
     <description>PLG_SYSTEM_BLUR_XML_DESCRIPTION</description>
