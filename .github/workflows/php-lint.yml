@@ -1,4 +1,4 @@
-name: PHP syntax
+name: Code syntax
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
 
 jobs:
   php-lint:
-    name: PHP syntax check
+    name: PHP and JavaScript syntax check
     runs-on: ubuntu-latest
 
     steps:

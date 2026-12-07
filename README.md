@@ -74,4 +74,4 @@ Original images are never overwritten.
 
 The plugin subscribes to Joomla's `onAfterRender` event and only processes frontend HTML responses. The image-processing service is kept separate from the plugin event class.
 
-No GitHub Actions or automated test suite has been added yet.
+A GitHub Actions workflow checks PHP and JavaScript syntax on every push and pull request. A Joomla installation and J2Commerce integration test suite has not yet been added.
