@@ -65,7 +65,7 @@ final class PlaceholderGenerator
 
         // A J2Commerce tiny image is already a lightweight preview; do not create
         // another placeholder for it.
-        if (str_contains(str_replace('\\\\', '/', $source), '/tiny/')) {
+        if (basename(dirname($source)) === 'tiny') {
             return null;
         }
 
@@ -178,7 +178,7 @@ final class PlaceholderGenerator
 
         $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
-        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
             return null;
         }
 
@@ -186,7 +186,7 @@ final class PlaceholderGenerator
 
         if (
             $imageInfo === false
-            || !in_array($imageInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)
+            || !in_array($imageInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)
             || (($imageInfo[0] ?? 0) * ($imageInfo[1] ?? 0)) > self::MAX_SOURCE_PIXELS
             || (filesize($file) ?: 0) > self::MAX_SOURCE_BYTES
         ) {
