@@ -139,6 +139,8 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                     $tag .= ' height="' . (int) $dimensions['height'] . '"';
                 }
 
+                $tag = $this->addStyle($tag, 'aspect-ratio: ' . (int) $dimensions['width'] . ' / ' . (int) $dimensions['height']);
+
                 $tag .= ' data-blur-src="' . $escapedOriginal . '">';
 
                 $processed++;
@@ -188,6 +190,25 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         }
 
         return $tag . ' class="' . htmlspecialchars($class, ENT_QUOTES, 'UTF-8') . '"';
+    }
+
+    /**
+     * Add a CSS declaration to an image without discarding existing inline styles.
+     */
+    private function addStyle(string $tag, string $declaration): string
+    {
+        if (preg_match('/\\sstyle\\s*=\\s*(["\'])(.*?)\\1/i', $tag, $styleMatch)) {
+            $styles = rtrim(trim($styleMatch[2]), ';');
+
+            return preg_replace(
+                '/\\sstyle\\s*=\\s*(["\']).*?\\1/i',
+                ' style="' . htmlspecialchars($styles . '; ' . $declaration, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"',
+                $tag,
+                1
+            );
+        }
+
+        return $tag . ' style="' . htmlspecialchars($declaration, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
     }
 
     /**
