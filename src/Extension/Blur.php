@@ -101,7 +101,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
                 $originalSrc = html_entity_decode($srcMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-                if ($this->isExcludedImage($tag, $originalSrc)) {
+                if ($this->isExcludedImage($tag)) {
                     return $tag;
                 }
 
@@ -157,7 +157,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
     /**
      * Check whether an image has explicitly opted out of processing.
      */
-    private function isExcludedImage(string $tag, string $source): bool
+    private function isExcludedImage(string $tag): bool
     {
         if (!preg_match('/\\sclass\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $classMatch)) {
             return false;
