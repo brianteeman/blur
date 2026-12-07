@@ -117,7 +117,11 @@
     const loadInitialImage = (image) => {
         const originalSource = image.dataset.blurSrc;
 
-        if (!originalSource) {
+        if (
+            !originalSource
+            || image.dataset.blurPendingSrc
+            || (image.dataset.blurCurrentSrc && image.dataset.blurCurrentSrc !== originalSource)
+        ) {
             return;
         }
 
@@ -151,15 +155,17 @@
             return;
         }
 
+        const generation = nextGeneration(image);
         const tinySource = getTinySource(source);
 
         if (!tinySource) {
             image.dataset.blurCurrentSrc = source;
+            delete image.dataset.blurPendingSrc;
+            delete image.dataset.blurLoading;
             return;
         }
 
-        const generation = nextGeneration(image);
-
+        image.dataset.blurPendingSrc = source;
         image.dataset.blurLoading = '1';
 
         const tinyImage = new Image();
@@ -176,6 +182,7 @@
             image.classList.add('blur-image');
             image.dataset.blurCurrentSrc = source;
             image.dataset.blurPlaceholderSrc = tinySource;
+            delete image.dataset.blurPendingSrc;
             image.src = tinySource;
 
             loadFullImage(image, source, generation);
@@ -187,6 +194,7 @@
             }
 
             image.dataset.blurCurrentSrc = source;
+            delete image.dataset.blurPendingSrc;
             delete image.dataset.blurLoading;
         };
 
