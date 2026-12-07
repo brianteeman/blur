@@ -104,7 +104,7 @@ final class Blur extends CMSPlugin implements SubscriberInterface
         $insidePicture = false;
 
         $body = preg_replace_callback(
-            '/<img\\b[^>]*>/i',
+            '/<img\b[^>]*>/i',
             function (array $matches) use (&$processed, $originalBody, $generator, &$scanPosition, &$insidePicture): string {
                 $tag = $matches[0][0];
                 $offset = $matches[0][1];
@@ -126,16 +126,16 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                 }
 
                 // Do not interfere with responsive image selection in this first pass.
-                if (preg_match('/\\s(srcset|data-srcset)\\s*=/i', $tag)) {
+                if (preg_match('/\s(srcset|data-srcset)\s*=/i', $tag)) {
                     return $tag;
                 }
 
                 // Images already processed by another implementation are left alone.
-                if (preg_match('/\\sdata-blur-src\\s*=/i', $tag)) {
+                if (preg_match('/\sdata-blur-src\s*=/i', $tag)) {
                     return $tag;
                 }
 
-                if (!preg_match('/\\ssrc\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $srcMatch)) {
+                if (!preg_match('/\ssrc\s*=\s*(["\'])(.*?)\1/i', $tag, $srcMatch)) {
                     return $tag;
                 }
 
@@ -162,13 +162,13 @@ final class Blur extends CMSPlugin implements SubscriberInterface
                 $escapedPlaceholder = htmlspecialchars($placeholder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
                 $tag = preg_replace(
-                    '/(\\ssrc\\s*=\\s*)(["\\']).*?\\2/i',
+                    '/(\ssrc\s*=\s*)(["\']).*?\2/i',
                     '$1"' . $escapedPlaceholder . '"',
                     $tag,
                     1
                 );
 
-                $tag = preg_replace('/\\s*\\/?>$/', '', $tag);
+                $tag = preg_replace('/\s*\/?>$/', '', $tag);
                 $tag = $this->addClass($tag, 'blur-image');
 
                 if (!preg_match('/\\swidth\\s*=/i', $tag)) {
@@ -218,11 +218,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
      */
     private function addClass(string $tag, string $class): string
     {
-        if (preg_match('/\\sclass\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $classMatch)) {
+        if (preg_match('/\sclass\s*=\s*(["\'])(.*?)\1/i', $tag, $classMatch)) {
             $classes = trim($classMatch[2] . ' ' . $class);
 
             return preg_replace(
-                '/\\sclass\\s*=\\s*(["\\']).*?\\1/i',
+                '/\sclass\s*=\s*(["\']).*?\1/i',
                 ' class="' . htmlspecialchars($classes, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"',
                 $tag,
                 1
@@ -237,11 +237,11 @@ final class Blur extends CMSPlugin implements SubscriberInterface
      */
     private function addStyle(string $tag, string $declaration): string
     {
-        if (preg_match('/\\sstyle\\s*=\\s*(["\\'])(.*?)\\1/i', $tag, $styleMatch)) {
+        if (preg_match('/\\sstyle\\s*=\\s*(["\'])(.*?)\\1/i', $tag, $styleMatch)) {
             $styles = rtrim(trim($styleMatch[2]), ';');
 
             return preg_replace(
-                '/\\sstyle\\s*=\\s*(["\\']).*?\\1/i',
+                '/\\sstyle\\s*=\\s*(["\']).*?\\1/i',
                 ' style="' . htmlspecialchars($styles . '; ' . $declaration, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"',
                 $tag,
                 1
@@ -250,4 +250,5 @@ final class Blur extends CMSPlugin implements SubscriberInterface
 
         return $tag . ' style="' . htmlspecialchars($declaration, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
     }
+
 }
