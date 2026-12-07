@@ -39,7 +39,7 @@ final class PlaceholderGenerator
     /**
      * Maximum number of source image pixels accepted for on-demand processing.
      */
-    private const MAX_SOURCE_PIXELS = 32_000_000;
+    private const MAX_SOURCE_PIXELS = 40_000_000;
 
     /**
      * Generate a placeholder URL for a local image.
